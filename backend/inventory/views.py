@@ -25,6 +25,15 @@ class InventoryItemViewSet(viewsets.ModelViewSet):
 
         return [IsAuthenticated()]
 
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        search = self.request.query_params.get('search', '').strip()
+
+        if search:
+            queryset = queryset.filter(name__icontains=search)
+
+        return queryset
+
 
 class PurchaseRequestViewSet(viewsets.ModelViewSet):
     queryset = PurchaseRequest.objects.select_related(
