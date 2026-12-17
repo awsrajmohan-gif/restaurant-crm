@@ -6,6 +6,7 @@ from .service_views import (
     ServicePurchaseRequestCreateView,
     ServicePurchaseApprovalLinkView,
     ServicePurchaseConversationLinkView,
+    ServiceOutboxDispatchView,
 )
 
 urlpatterns = [
@@ -21,5 +22,10 @@ urlpatterns = [
         'purchase-requests/<int:purchase_request_id>/chat-link/',
         ServicePurchaseConversationLinkView.as_view(),
         name='service-purchase-conversation-link'
+    ),
+    path(
+        'outbox/dispatch/',
+        ServiceOutboxDispatchView.as_view(),
+        name='service-outbox-dispatch'
     ),
 ]

@@ -31,3 +31,7 @@ class CanPostChat(HasOAuthScope):
 
 class CanExpirePurchase(HasOAuthScope):
     required_scope = 'purchase:expire'
+
+
+class CanDispatchOutbox(HasOAuthScope):
+    required_scope = 'outbox:dispatch'

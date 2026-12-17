@@ -190,6 +190,7 @@ OAUTH2_PROVIDER = {
         'purchase:create': 'Create purchase requests and approval links',
         'chat:post': 'Post chatbot messages',
         'purchase:expire': 'Expire pending purchase requests',
+        'outbox:dispatch': 'Dispatch pending outbox events',
     },
 }
 

@@ -1,7 +1,17 @@
 from decimal import Decimal, InvalidOperation
+from datetime import timedelta
+from io import StringIO
+import hashlib
+import hmac
+from urllib.parse import urlparse
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.db import IntegrityError, transaction
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
+
 from rest_framework import generics, status
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.response import Response
@@ -9,10 +19,15 @@ from rest_framework.views import APIView
 
 from oauth2_provider.contrib.rest_framework import OAuth2Authentication
 
-from accounts.oauth_permissions import CanCreatePurchase, CanReadInventory, CanPostChat
+from accounts.oauth_permissions import (
+    CanCreatePurchase,
+    CanReadInventory,
+    CanPostChat,
+    CanDispatchOutbox,
+)
 from inventory.models import InventoryItem, PurchaseRequest, PurchaseRequestIdempotency
 from inventory.serializers import InventoryItemSerializer
-
+from chat.models import ChatConversation, ChatMessage, PurchaseRequestConversation
 
 User = get_user_model()
 
@@ -195,15 +210,6 @@ class ServicePurchaseRequestCreateView(APIView):
         }, status=response_status)
 
 
-import hashlib
-import hmac
-from datetime import timedelta
-
-from django.conf import settings
-from django.shortcuts import get_object_or_404
-from django.utils import timezone
-
-
 class ServicePurchaseApprovalLinkView(APIView):
     """
     Generate or reuse a secure manager approval token.
@@ -274,12 +280,6 @@ class ServicePurchaseApprovalLinkView(APIView):
             'expires_at': expiry,
             'status': purchase_request.status,
         })
-
-
-from urllib.parse import urlparse
-from django.conf import settings
-
-from chat.models import ChatConversation, ChatMessage, PurchaseRequestConversation
 
 
 class ServicePurchaseConversationLinkView(APIView):
@@ -480,3 +480,33 @@ class ServiceChatMessageCreateView(APIView):
             if created
             else status.HTTP_200_OK
         ))
+
+
+class ServiceOutboxDispatchView(APIView):
+    """
+    Secure endpoint for n8n to trigger pending outbox delivery.
+    """
+    authentication_classes = [OAuth2Authentication]
+    permission_classes = [CanDispatchOutbox]
+
+    def post(self, request):
+        try:
+            output = StringIO()
+            call_command(
+                'dispatch_outbox',
+                limit=20,
+                stdout=output,
+                stderr=output,
+            )
+
+            return Response({
+                'success': True,
+                'message': 'Outbox dispatch completed.',
+                'output': output.getvalue(),
+            })
+
+        except Exception:
+            return Response(
+                {'success': False, 'message': 'Outbox dispatch failed.'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )
