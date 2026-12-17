@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'rest_framework',
     'corsheaders',
+    'oauth2_provider',
 
     'accounts',
     'customers',
@@ -60,6 +61,7 @@ INSTALLED_APPS = [
     'menu',
     'dashboard',
     'inventory',
+    'chat',
 ]
 
 MIDDLEWARE = [
@@ -179,3 +181,23 @@ CORS_ALLOWED_ORIGINS = [
     ).split(',')
     if origin.strip()
 ]
+
+
+# OAuth2 permissions for n8n machine-to-machine access
+OAUTH2_PROVIDER = {
+    'SCOPES': {
+        'inventory:read': 'Read inventory items',
+        'purchase:create': 'Create purchase requests and approval links',
+        'chat:post': 'Post chatbot messages',
+        'purchase:expire': 'Expire pending purchase requests',
+    },
+}
+
+
+# Allowed n8n Cloud hostname for Wait resume URLs
+
+# n8n integration
+N8N_CHAT_WEBHOOK_URL = os.getenv('N8N_CHAT_WEBHOOK_URL', '')
+N8N_WEBHOOK_SECRET = os.getenv('N8N_WEBHOOK_SECRET', '')
+N8N_CALLBACK_SECRET = os.getenv('N8N_CALLBACK_SECRET', '')
+N8N_ALLOWED_RESUME_HOST = os.getenv('N8N_ALLOWED_RESUME_HOST', '')

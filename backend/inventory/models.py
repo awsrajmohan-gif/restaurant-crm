@@ -72,9 +72,46 @@ class PurchaseRequest(models.Model):
         null=True,
         blank=True
     )
+    idempotency_key = models.CharField(
+        max_length=100,
+        unique=True,
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['inventory_item'],
+                condition=models.Q(status='PENDING_APPROVAL'),
+                name='unique_pending_purchase_per_item'
+            )
+        ]
 
     def __str__(self):
         return f"Request #{self.id} - {self.inventory_item.name}"
+
+
+class PurchaseRequestIdempotency(models.Model):
+    idempotency_key = models.CharField(max_length=100, unique=True)
+    purchase_request = models.ForeignKey(
+        PurchaseRequest,
+        on_delete=models.PROTECT,
+        related_name='idempotency_records'
+    )
+    inventory_item = models.ForeignKey(
+        InventoryItem,
+        on_delete=models.PROTECT
+    )
+    requested_for_id = models.PositiveBigIntegerField()
+    requested_quantity = models.DecimalField(
+        max_digits=10,
+        decimal_places=2
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.idempotency_key
 
 
 class PurchaseOrder(models.Model):

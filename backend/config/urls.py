@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 
 urlpatterns = [
+    path('o/', include('oauth2_provider.urls', namespace='oauth2_provider')),
     path('admin/', admin.site.urls),
     path('api/auth/', include('accounts.urls')),
     path('api/', include('customers.urls')),
@@ -26,4 +27,6 @@ urlpatterns = [
     path('api/', include('orders.urls')),
     path('api/dashboard/', include('dashboard.urls')),
     path('api/', include('inventory.urls')),
+    path('api/chat/', include('chat.urls')),
+    path('api/service/', include('chat.service_urls')),
 ]

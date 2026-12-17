@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.utils import timezone
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
-from rest_framework.permissions import IsAuthenticated, AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from accounts.permissions import IsManager, IsManagerOrStaff
@@ -83,20 +83,27 @@ class PurchaseRequestViewSet(viewsets.ModelViewSet):
         })
 
     @action(
+        detail=False,
+        methods=['get'],
+        url_path='pending-approvals',
+        permission_classes=[IsAuthenticated, IsManager]
+    )
+    def pending_approvals(self, request):
+        pending_requests = self.get_queryset().filter(
+            status='PENDING_APPROVAL'
+        )
+
+        serializer = self.get_serializer(pending_requests, many=True)
+        return Response(serializer.data)
+
+    @action(
         detail=True,
         methods=['post'],
         url_path='approval-decision',
-        permission_classes=[AllowAny]
+        permission_classes=[IsAuthenticated, IsManager]
     )
     def approval_decision(self, request, pk=None):
-        token = request.data.get('token')
         decision = request.data.get('decision')
-
-        if not isinstance(token, str) or not token:
-            return Response(
-                {'error': 'Approval token is required.'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
 
         if decision not in ['approve', 'reject']:
             return Response(
@@ -107,8 +114,8 @@ class PurchaseRequestViewSet(viewsets.ModelViewSet):
         try:
             result = process_purchase_approval(
                 purchase_request_id=pk,
-                token=token,
-                decision=decision
+                decision=decision,
+                approved_by=request.user
             )
         except PurchaseRequest.DoesNotExist:
             return Response(
