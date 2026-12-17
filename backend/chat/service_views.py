@@ -1,3 +1,4 @@
+import logging
 from decimal import Decimal, InvalidOperation
 from datetime import timedelta
 from io import StringIO
@@ -28,6 +29,8 @@ from accounts.oauth_permissions import (
 from inventory.models import InventoryItem, PurchaseRequest, PurchaseRequestIdempotency
 from inventory.serializers import InventoryItemSerializer
 from chat.models import ChatConversation, ChatMessage, PurchaseRequestConversation
+
+logger = logging.getLogger(__name__)
 
 User = get_user_model()
 
@@ -506,6 +509,7 @@ class ServiceOutboxDispatchView(APIView):
             })
 
         except Exception:
+            logger.exception('Outbox dispatch endpoint failed')
             return Response(
                 {'success': False, 'message': 'Outbox dispatch failed.'},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
